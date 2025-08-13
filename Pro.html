@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loyalty Pacific - PCA Performance Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 15px;
+        }
+
+        .dashboard {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3730a3 100%);
+            color: white;
+            padding: 25px 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            margin-bottom: 25px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -10%;
+            width: 200px;
+            height: 200px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 50%;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header p {
+            font-size: 16px;
+            opacity: 0.9;
+            position: relative;
+            z-index: 1;
+        }
+
+        .filters-bar {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            margin-bottom: 25px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .filter-item label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .filter-item select {
+            padding: 8px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .kpi-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+            border-left: 4px solid #10b981;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, rgba(16,185,129,0.1), rgba(16,185,129,0.05));
+            border-radius: 50%;
+            transform: translate(30px, -30px);
+        }
+
+        .kpi-card.activation { border-left-color: #3b82f6; }
+        .kpi-card.activation::before { background: linear-gradient(135deg, rgba(59,130,246,0.1), rgba(59,130,246,0.05)); }
+
+        .kpi-card.participation { border-left-color: #8b5cf6; }
+        .kpi-card.participation::before { background: linear-gradient(135deg, rgba(139,92,246,0.1), rgba(139,92,246,0.05)); }
+
+        .kpi-card.sales { border-left-color: #f59e0b; }
+        .kpi-card.sales::before { background: linear-gradient(135deg, rgba(245,158,11,0.1), rgba(245,158,11,0.05)); }
+
+        .kpi-card.cost { border-left-color: #ef4444; }
+        .kpi-card.cost::before { background: linear-gradient(135deg, rgba(239,68,68,0.1), rgba(239,68,68,0.05)); }
+
+        .kpi-label {
+            font-size: 13px;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .kpi-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 8px;
+        }
+
+        .kpi-change {
+            font-size: 12px;
+            font-weight: 600;
+            color: #10b981;
+        }
+
+        .kpi-change.negative {
+            color: #ef4444;
+        }
+
+        .chart-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .chart-container {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        .chart-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f1f5f9;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .powerbi-badge {
+            background: #f59e0b;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .funnel-container {
+            grid-column: 1 / -1;
+        }
+
+        .funnel-step {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            position: relative;
+        }
+
+        .funnel-bar {
+            height: 45px;
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            color: white;
+            font-weight: 600;
+            box-shadow: 0 2px 10px rgba(59,130,246,0.3);
+            transition: all 0.3s ease;
+            min-width: 300px;
+        }
+
+        .funnel-bar:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 20px rgba(59,130,246,0.4);
+        }
+
+        .funnel-step:nth-child(2) .funnel-bar {
+            width: 75%;
+            background: linear-gradient(135deg, #10b981, #047857);
+            box-shadow: 0 2px 10px rgba(16,185,129,0.3);
+        }
+
+        .funnel-step:nth-child(3) .funnel-bar {
+            width: 55%;
+            background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+            box-shadow: 0 2px 10px rgba(139,92,246,0.3);
+        }
+
+        .funnel-rate {
+            margin-left: 15px;
+            font-size: 14px;
+            color: #64748b;
+            font-weight: 600;
+            min-width: 120px;
+        }
+
+        .detailed-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .metric-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 15px;
+        }
+
+        .metric-item {
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 3px solid #e2e8f0;
+            text-align: center;
+        }
+
+        .metric-item h4 {
+            font-size: 11px;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .metric-item .value {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 5px;
+        }
+
+        .metric-item .change {
+            font-size: 12px;
+            font-weight: 600;
+            color: #10b981;
+        }
+
+        .recommendations {
+            background: linear-gradient(135deg, #fef3c7 0%, #fcd34d 100%);
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            border-left: 5px solid #f59e0b;
+        }
+
+        .recommendations h3 {
+            color: #92400e;
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+
+        .recommendation-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .recommendation-item {
+            background: rgba(255,255,255,0.8);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 3px solid #f59e0b;
+        }
+
+        .recommendation-item h4 {
+            color: #92400e;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .recommendation-item p {
+            color: #451a03;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .chart-canvas {
+            max-height: 300px;
+        }
+
+        .powerbi-section {
+            background: linear-gradient(135deg, #ddd6fe 0%, #c4b5fd 100%);
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            border-left: 5px solid #8b5cf6;
+        }
+
+        .powerbi-section h3 {
+            color: #5b21b6;
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+
+        .powerbi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+        }
+
+        .powerbi-item {
+            background: rgba(255,255,255,0.9);
+            padding: 18px;
+            border-radius: 8px;
+            border-left: 3px solid #8b5cf6;
+        }
+
+        .powerbi-item h4 {
+            color: #5b21b6;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .powerbi-item p {
+            color: #3730a3;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .priority-high { border-left-color: #ef4444; }
+        .priority-high h4 { color: #dc2626; }
+
+        .priority-medium { border-left-color: #f59e0b; }
+        .priority-medium h4 { color: #d97706; }
+
+        .priority-low { border-left-color: #10b981; }
+        .priority-low h4 { color: #059669; }
+
+        @media (max-width: 768px) {
+            .chart-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            body {
+                padding: 10px;
+            }
+            
+            .filters-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #10b981, #34d399);
+            border-radius: 3px;
+            transition: width 2s ease-in-out;
+        }
+
+        .trend-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .trend-up { color: #10b981; }
+        .trend-down { color: #ef4444; }
+        .trend-flat { color: #6b7280; }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <div class="header">
+            <h1>Loyalty Pacific - PCA Performance Dashboard</h1>
+            <p>Advanced Analytics & Power BI Insights | Apr 2025 - Mar 2026</p>
+        </div>
+
+        <div class="filters-bar">
+            <div class="filter-item">
+                <label>Campaign Period:</label>
+                <select>
+                    <option>Apr 2025 - Mar 2026</option>
+                    <option>Q1 2025</option>
+                    <option>Q2 2025</option>
+                </select>
+            </div>
+            <div class="filter-item">
+                <label>Member Segment:</label>
+                <select>
+                    <option>All Segments</option>
+                    <option>Premium</option>
+                    <option>Standard</option>
+                    <option>New</option>
+                </select>
+            </div>
+            <div class="filter-item">
+                <label>Channel:</label>
+                <select>
+                    <option>All Channels</option>
+                    <option>Email</option>
+                    <option>SMS</option>
+                    <option>App Push</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Contacted Members</div>
+                <div class="kpi-value">148,250</div>
+                <div class="kpi-change trend-up">↗ +8.2% vs last campaign</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 100%;"></div>
+                </div>
+            </div>
+
+            <div class="kpi-card activation">
+                <div class="kpi-label">Activation Members</div>
+                <div class="kpi-value">109,345</div>
+                <div class="kpi-change trend-up">↗ +12.5% activation success</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 73.8%;"></div>
+                </div>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-label">Activation Rate</div>
+                <div class="kpi-value">73.8%</div>
+                <div class="kpi-change trend-up">↗ Target: 70%</div>
+            </div>
+
+            <div class="kpi-card participation">
+                <div class="kpi-label">Participant Members</div>
+                <div class="kpi-value">65,607</div>
+                <div class="kpi-change trend-up">↗ Strong engagement</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 60%;"></div>
+                </div>
+            </div>
+
+            <div class="kpi-card participation">
+                <div class="kpi-label">Participation Rate</div>
+                <div class="kpi-value">60.0%</div>
+                <div class="kpi-change trend-up">↗ Target: 55%</div>
+            </div>
+
+            <div class="kpi-card sales">
+                <div class="kpi-label">Sales Uplift Percentage</div>
+                <div class="kpi-value">+28.7%</div>
+                <div class="kpi-change trend-up">↗ $3.2M incremental</div>
+            </div>
+        </div>
+
+        <div class="chart-grid">
+            <div class="chart-container funnel-container">
+                <div class="chart-title">
+                    Member Engagement Funnel Analysis
+                    <span class="powerbi-badge">Power BI Enhanced</span>
+                </div>
+                <div class="funnel-step">
+                    <div class="funnel-bar" style="width: 100%;">
+                        <span>148,250 Contacted Members</span>
+                        <span>100%</span>
+                    </div>
+                    <div class="funnel-rate">Base Population</div>
+                </div>
+                <div class="funnel-step">
+                    <div class="funnel-bar">
+                        <span>109,345 Activated Members</span>
+                        <span>73.8%</span>
+                    </div>
+                    <div class="funnel-rate">Conversion Rate: 73.8%</div>
+                </div>
+                <div class="funnel-step">
+                    <div class="funnel-bar">
+                        <span>65,607 Participating Members</span>
+                        <span>60.0%</span>
+                    </div>
+                    <div class="funnel-rate">Participation Rate: 60.0%</div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">Sales Performance vs Targets</div>
+                <canvas id="salesChart" class="chart-canvas"></canvas>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">Units Analysis Breakdown</div>
+                <canvas id="unitsChart" class="chart-canvas"></canvas>
+            </div>
+        </div>
+
+        <div class="detailed-metrics">
+            <div class="metric-card">
+                <div class="chart-title">Sales Metrics</div>
+                <div class="metric-grid">
+                    <div class="metric-item">
+                        <h4>Target Sales</h4>
+                        <div class="value">$11.2M</div>
+                        <div class="change">Baseline</div>
+                    </div>
+                    <div class="metric-item">
+                        <h4>Participant Sales</h4>
+                        <div class="value">$14.4M</div>
+                        <div class="change">+28.7% ↗</div>
+                    </div>
+                    <div class="metric-item">
+                        <h4>Sales Uplift Amount</h4>
+                        <div class="value">$3.2M</div>
+                        <div class="change">Incremental</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="metric-card">
+                <div class="chart-title">Units & Redemption</div>
+                <div class="metric-grid">
+                    <div class="metric-item">
+                        <h4>Units by Targeted</h4>
+                        <div class="value">28,450</div>
+                        <div class="change">Base Volume</div>
+                    </div>
+                    <div class="metric-item">
+                        <h4>Incremental Units</h4>
+                        <div class="value">8,170</div>
+                        <div class="change">+28.7% ↗</div>
+                    </div>
+                    <div class="metric-item">
+                        <h4>Total Redeemed</h4>
+                        <div class="value">36,620</div>
+                        <div class="change">Combined</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="metric-card">
+                <div class="chart-title">Cost Analysis</div>
+                <div class="metric-grid">
+                    <div class="metric-item">
+                        <h4>Redemption Cost</h4>
+                        <div class="value">$920K</div>
+                        <div class="change">Campaign Investment</div>
+                    </div>
+                    <div class="metric-item">
+                        <h4>Cost Per Activation</h4>
+                        <div class="value">$8.41</div>
+                        <div class="change">Efficiency</div>
+                    </div>
+                    <div class="metric-item">
+                        <h4>ROI</h4>
+                        <div class="value">3.48x</div>
+                        <div class="change trend-up">Strong Return</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="powerbi-section">
+            <h3>🔧 Power BI Enhancement Recommendations</h3>
+            <div class="powerbi-grid">
+                <div class="powerbi-item priority-high">
+                    <h4>📊 Critical Metrics Needed</h4>
+                    <p><strong>Customer Lifetime Value (CLV)</strong> - Track long-term member value impact beyond campaign period. <strong>Cohort Analysis</strong> - Measure retention by activation/participation cohorts.</p>
+                </div>
+
+                <div class="powerbi-item priority-high">
+                    <h4>🎯 Segmentation Deep Dive</h4>
+                    <p><strong>Demographic Breakdowns</strong> - Age, geography, tenure analysis. <strong>Behavioral Segments</strong> - Purchase frequency, category preferences, channel preferences.</p>
+                </div>
+
+                <div class="powerbi-item priority-medium">
+                    <h4>⏰ Time Series Analysis</h4>
+                    <p><strong>Campaign Timeline View</strong> - Daily/weekly activation trends. <strong>Seasonal Patterns</strong> - Compare performance across different time periods.</p>
+                </div>
+
+                <div class="powerbi-item priority-medium">
+                    <h4>🔄 Attribution Modeling</h4>
+                    <p><strong>Channel Attribution</strong> - Which channels drive highest activation. <strong>Touch Point Analysis</strong> - Multi-touch journey mapping.</p>
+                </div>
+
+                <div class="powerbi-item priority-high">
+                    <h4>📈 Predictive Analytics</h4>
+                    <p><strong>Propensity Scoring</strong> - Likelihood to activate/participate. <strong>Churn Prediction</strong> - Early warning indicators for member attrition.</p>
+                </div>
+
+                <div class="powerbi-item priority-low">
+                    <h4>📋 Operational Dashboards</h4>
+                    <p><strong>Daily Monitoring</strong> - Real-time campaign performance tracking. <strong>Alert System</strong> - Automated notifications for performance thresholds.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="recommendations">
+            <h3>💡 Data-Driven Improvement Opportunities</h3>
+            <div class="recommendation-grid">
+                <div class="recommendation-item">
+                    <h4>Activation Gap Analysis</h4>
+                    <p>26.2% of contacted members didn't activate. Implement A/B testing on communication frequency and messaging to improve the 73.8% activation rate.</p>
+                </div>
+
+                <div class="recommendation-item">
+                    <h4>Participation Optimization</h4>
+                    <p>40% participation rate indicates room for improvement. Analyze barriers preventing activated members from participating in offers.</p>
+                </div>
+
+                <div class="recommendation-item">
+                    <h4>Cost Efficiency Focus</h4>
+                    <p>At $8.41 per activation, explore lower-cost activation methods while maintaining quality. Test digital-first approaches vs traditional channels.</p>
+                </div>
+
+                <div class="recommendation-item">
+                    <h4>Revenue Optimization</h4>
+                    <p>28.7% uplift is strong but could be enhanced. Analyze high-performing member segments and scale successful tactics across broader population.</p>
+                </div>
+
+                <div class="recommendation-item">
+                    <h4>Advanced Analytics Implementation</h4>
+                    <p>Implement machine learning models in Power BI for predictive member scoring and dynamic offer personalization based on behavior patterns.</p>
+                </div>
+
+                <div class="recommendation-item">
+                    <h4>Real-time Monitoring</h4>
+                    <p>Set up Power BI streaming datasets for real-time campaign monitoring and automated alerts for performance deviations from targets.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sales Performance Chart
+        const salesCtx = document.getElementById('salesChart').getContext('2d');
+        new Chart(salesCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Target Sales', 'Participant Sales', 'Uplift Amount'],
+                datasets: [{
+                    data: [11.2, 14.4, 3.2],
+                    backgroundColor: [
+                        'rgba(100, 116, 139, 0.8)',
+                        'rgba(16, 185, 129, 0.8)',
+                        'rgba(139, 92, 246, 0.8)'
+                    ],
+                    borderColor: [
+                        'rgb(100, 116, 139)',
+                        'rgb(16, 185, 129)',
+                        'rgb(139, 92, 246)'
+                    ],
+                    borderWidth: 2,
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return '$' + context.parsed.y + 'M';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '$' + value + 'M';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Units Analysis Chart
+        const unitsCtx = document.getElementById('unitsChart').getContext('2d');
+        new Chart(unitsCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Units by Targeted Group', 'Incremental Units by Participants'],
+                datasets: [{
+                    data: [28450, 8170],
+                    backgroundColor: [
+                        'rgba(100, 116, 139, 0.8)',
+                        'rgba(16, 185, 129, 0.8)'
+                    ],
+                    borderColor: [
+                        'rgb(100, 116, 139)',
+                        'rgb(16, 185, 129)'
+                    ],
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 20,
+                            usePointStyle: true
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.label + ': ' + context.parsed.toLocaleString() + ' units';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Animate progress bars on load
+        window.addEventListener('load', () => {
+            const progressBars = document.querySelectorAll('.progress-fill');
+            progressBars.forEach((bar, index) => {
+                setTimeout(() => {
+                    const width = bar.style.width;
+                    bar.style.width = '0%';
+                    setTimeout(() => {
+                        bar.style.width = width;
+                    }, 100);
+                }, index * 200);
+            });
+        });
+    </script>
+</body>
+</html>
